@@ -1,0 +1,14 @@
+*
+!src/
+!src/**
+!examples/
+!examples/*.md
+!migrations/
+!migrations/**
+!alembic.ini
+!pyproject.toml
+!uv.lock
+!scripts/
+!scripts/*.py
+**/__pycache__/
+**/*.pyc
