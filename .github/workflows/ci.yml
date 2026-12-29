@@ -1,0 +1,33 @@
+name: Проверка и сборка AutoRAG
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.18"
+      - run: uv lock --check
+      - run: uv sync --frozen --python 3.12
+      - run: uv run python -c "import autorag"
+      - run: uv run ruff format --check src tests
+      - run: uv run black --check src tests
+      - run: uv run ruff check src tests
+      - run: uv run pylint src
+      - run: uv run mypy --strict src tests
+      - run: uv run pre-commit run --all-files
+      - run: uv run pytest tests --cov=src --cov-report=term-missing --cov-fail-under=80
+      - run: docker compose config --quiet
+      - run: docker build -t rag-chat:local .
+      - run: docker save -o rag-chat.tar rag-chat:local
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rag-chat
+          path: rag-chat.tar
+          if-no-files-found: error
