@@ -1,0 +1,66 @@
+[project]
+name = "autorag"
+version = "1.0.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "alembic==1.16.4",
+    "fastapi==0.116.1",
+    "httpx==0.28.1",
+    "opentelemetry-sdk==1.39.0",
+    "psycopg2-binary==2.9.10",
+    "pydantic==2.11.7",
+    "pypdf==6.10.0",
+    "python-multipart==0.0.28",
+    "sqlalchemy==2.0.43",
+    "tzdata==2025.2",
+    "uvicorn==0.35.0",
+]
+
+[dependency-groups]
+dev = [
+    "black==25.1.0",
+    "mypy==1.17.1",
+    "pre-commit==4.3.0",
+    "pylint==3.3.8",
+    "pytest==8.4.2",
+    "pytest-cov==6.2.1",
+    "ruff==0.12.12",
+    "testcontainers==4.13.3",
+]
+
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+autorag = ["static/*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.black]
+target-version = ["py312"]
+line-length = 100
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[[tool.mypy.overrides]]
+module = "testcontainers.*"
+follow_untyped_imports = true
+
+[tool.pylint.main]
+py-version = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: требуется Docker"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

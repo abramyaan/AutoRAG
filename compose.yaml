@@ -1,0 +1,55 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: autorag
+      POSTGRES_USER: autorag
+      # Случайное значение только для инициализации. Приложение использует Unix-сокет.
+      POSTGRES_PASSWORD_FILE: /proc/sys/kernel/random/uuid
+    command: ["postgres", "-c", "listen_addresses="]
+    volumes:
+      - index_data:/var/lib/postgresql/data
+      - db_socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(cat /proc/1/comm)\" = postgres && pg_isready -U autorag -d autorag"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  ollama:
+    image: ollama/ollama:0.11.10
+    volumes:
+      - weights:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://autorag@/autorag?host=/var/run/postgresql
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:1.5b}
+      SERVICE_TZ: ${SERVICE_TZ:-Europe/Moscow}
+      MIN_SIMILARITY: ${MIN_SIMILARITY:-auto}
+      TRACE_CONSOLE: ${TRACE_CONSOLE:-0}
+    volumes:
+      - db_socket:/var/run/postgresql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=7)"]
+      interval: 10s
+      timeout: 9s
+      start_period: 120m
+      retries: 3
+volumes:
+  index_data:
+  db_socket:
+  weights:
